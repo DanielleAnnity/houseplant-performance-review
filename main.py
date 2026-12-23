@@ -7,7 +7,8 @@ import os
 from pathlib import Path
 
 REVIEW = (
-    "Delegation: Poor. You hung flypaper directly above my pot. "
+    "Needs Improvement. Watering: twice since June. Light: hallway. "
+    "Pest control: outsourced to flypaper hung over my pot. "
     "As your Venus flytrap, I'd like you to walk me through what you think I do here."
 )
 LENGTH_LIMIT = 200
@@ -18,16 +19,26 @@ def file_review(folder: Path) -> None:
     (folder / "entry.txt").write_bytes(REVIEW.encode("utf-8"))
 
 
-APPRAISAL_HEADINGS = ("Delegation:", "Recordkeeping:", "Judgment:", "Support:")
+RATINGS = ("Needs Improvement.", "Below Expectations.", "Does Not Meet Expectations.")
+# The form a plant would fill in: how it was watered, where it was put, and
+# the one duty it was bought for, which the reveal at the end pays off.
+CARE_LINES = ("Watering:", "Light:", "Pest control:")
+REVEAL = "As your Venus flytrap"
 
 
 def reads_like_a_review(text: str) -> bool:
-    """Opens on an appraisal heading with a rating, stays on one line, fits the gate."""
-    heading = next((h for h in APPRAISAL_HEADINGS if text.startswith(h)), None)
-    return heading is not None and "Poor." in text[: len(heading) + 7] and "\n" not in text and len(text) <= LENGTH_LIMIT
+    """Opens on an overall rating, scores the care line by line, saves the reveal for last.
+
+    One line, within the gate's 200 characters.
+    """
+    rated = text.startswith(RATINGS)
+    marks = [text.find(c) for c in CARE_LINES]
+    in_order = all(m >= 0 for m in marks) and marks == sorted(marks)
+    reveal_last = text.rfind(REVEAL) > max(marks)
+    return rated and in_order and reveal_last and "\n" not in text and len(text) <= LENGTH_LIMIT
 
 
 if __name__ == "__main__":
     if not reads_like_a_review(REVIEW):
-        raise SystemExit("review must open with an appraisal heading and rating, one line, 200 max")
+        raise SystemExit("review must open on a rating, score watering, light and pest control in order, end on the reveal, one line, 200 max")
     file_review(Path(os.environ.get("OUTPUT_DIR", "/output")))
